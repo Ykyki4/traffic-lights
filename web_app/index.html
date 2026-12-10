@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивный анализ и сравнение светофоров</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#0f172a',
+                        cardbg: '#1e293b',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-darkbg text-slate-100 min-h-screen font-sans antialiased">
+    <header class="border-b border-slate-800 bg-cardbg/80 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+                <h1 class="text-xl font-bold tracking-tight">Анализ светофоров: Видео в реальном времени vs Оригинал</h1>
+            </div>
+            <!-- Video Pair Selector -->
+            <div class="mt-3 sm:mt-0 flex items-center space-x-3">
+                <label for="pair-select" class="text-sm font-medium text-slate-300">Выберите пару:</label>
+                <select id="pair-select" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="" disabled selected>Загрузка пар...</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8 space-y-8">
+        <!-- Video Player & Analysis Control Section -->
+        <div class="bg-cardbg border border-slate-800 rounded-xl p-6 shadow-lg space-y-6">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                <h2 class="text-lg font-semibold">Плеер видео</h2>
+                <div class="text-xs text-slate-400">Остановите видео на нужном кадре и нажмите «Анализировать кадр»</div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
+                <!-- Video Element -->
+                <div class="space-y-3">
+                    <div class="relative rounded-lg overflow-hidden border border-slate-700 bg-slate-900 aspect-video flex items-center justify-center">
+                        <video id="video-player" class="w-full h-full object-contain" controls crossorigin="anonymous">
+                            Ваш браузер не поддерживает видео элемент.
+                        </video>
+                    </div>
+                    <div class="flex justify-between items-center text-xs text-slate-400">
+                        <span id="video-filename">Выберите видео из списка сверху</span>
+                        <button id="analyze-btn" class="bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-5 py-2 rounded-lg transition shadow-lg flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            <span>Анализировать текущий кадр</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Instructions / Quick Info -->
+                <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-6 space-y-4">
+                    <h3 class="font-semibold text-slate-200">Инструкция по проверке:</h3>
+                    <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
+                        <li>Выберите пару видео/оригинал в выпадающем меню сверху.</li>
+                        <li>Запустите видео и выберите интересующий вас момент (кадр).</li>
+                        <li>Нажмите кнопку паузы на видео в момент нужного кадра.</li>
+                        <li>Нажмите кнопку <span class="text-indigo-400 font-medium">«Анализировать текущий кадр»</span>.</li>
+                        <li>Модель YOLO найдет все светофоры на оригинале и на кадре видео, выполнит сопоставление и выявит изменения положения, размера или типа.</li>
+                    </ul>
+                    <div id="loading-indicator" class="hidden flex items-center space-x-3 text-indigo-400 text-sm pt-2">
+                        <svg class="animate-spin h-5 w-5 text-indigo-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span>Выполняется детекция YOLO и сравнение кадров...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-cardbg border border-slate-800 rounded-xl p-6 shadow-lg">
+                <div class="text-sm text-slate-400 font-medium">Светофоров на оригинале</div>
+                <div class="text-3xl font-bold mt-2 text-indigo-400" id="orig-count">-</div>
+            </div>
+            <div class="bg-cardbg border border-slate-800 rounded-xl p-6 shadow-lg">
+                <div class="text-sm text-slate-400 font-medium">Светофоров в кадре видео</div>
+                <div class="text-3xl font-bold mt-2 text-emerald-400" id="video-count">-</div>
+            </div>
+            <div class="bg-cardbg border border-slate-800 rounded-xl p-6 shadow-lg">
+                <div class="text-sm text-slate-400 font-medium">Статус сравнения</div>
+                <div class="text-xl font-bold mt-3 text-amber-400" id="status-summary">Ожидание анализа</div>
+            </div>
+        </div>
+
+        <!-- Visual Comparison Section -->
+        <div class="bg-cardbg border border-slate-800 rounded-xl p-6 shadow-lg space-y-6">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                <h2 class="text-lg font-semibold">Результаты детекции: Оригинал vs Кадр видео</h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Original Image Container -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="font-medium text-sm text-slate-300">Оригинальное изображение</span>
+                        <span class="text-xs text-slate-500" id="orig-label">-</span>
+                    </div>
+                    <div class="relative rounded-lg overflow-hidden border border-slate-700 bg-slate-900 aspect-video flex items-center justify-center">
+                        <img id="orig-img" src="" alt="Original Annotated" class="w-full h-full object-contain cursor-zoom-in transition duration-300 hover:scale-105" onclick="openModal(this.src)">
+                        <div class="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur px-2 py-1 rounded text-xs text-slate-300">Клик для увеличения</div>
+                    </div>
+                </div>
+
+                <!-- Video Frame Container -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="font-medium text-sm text-slate-300">Анализируемый кадр видео</span>
+                        <span class="text-xs text-slate-500" id="video-label">-</span>
+                    </div>
+                    <div class="relative rounded-lg overflow-hidden border border-slate-700 bg-slate-900 aspect-video flex items-center justify-center">
+                        <img id="video-img" src="" alt="Video Annotated" class="w-full h-full object-contain cursor-zoom-in transition duration-300 hover:scale-105" onclick="openModal(this.src)">
+                        <div class="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur px-2 py-1 rounded text-xs text-slate-300">Клик для увеличения</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Analysis Table -->
+        <div class="bg-cardbg border border-slate-800 rounded-xl p-6 shadow-lg space-y-6">
+            <h2 class="text-lg font-semibold">Детальная таблица сопоставления и проверки изменений</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-300">
+                    <thead class="bg-slate-800/60 text-slate-400 uppercase text-xs">
+                        <tr>
+                            <th class="px-4 py-3 rounded-l-lg">№</th>
+                            <th class="px-4 py-3">Оригинал</th>
+                            <th class="px-4 py-3">Кадр видео</th>
+                            <th class="px-4 py-3">Статус изменений</th>
+                            <th class="px-4 py-3 rounded-r-lg">Примечания / Анализ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comparison-tbody" class="divide-y divide-slate-800">
+                        <tr>
+                            <td colspan="5" class="px-4 py-8 text-center text-slate-500">Нажмите «Анализировать текущий кадр» для получения результатов.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal for Image Zoom -->
+    <div id="imageModal" class="fixed inset-0 z-50 bg-black/90 hidden flex items-center justify-center p-4" onclick="closeModal()">
+        <div class="relative max-w-7xl max-h-[90vh]" onclick="event.stopPropagation()">
+            <button onclick="closeModal()" class="absolute -top-10 right-0 text-white text-xl font-bold bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-full">&times;</button>
+            <img id="modalImg" src="" alt="Zoomed Image" class="max-w-full max-h-[85vh] rounded-lg border border-slate-700 object-contain">
+        </div>
+    </div>
+
+    <footer class="text-center py-6 text-xs text-slate-500 border-t border-slate-800 mt-12">
+        Traffic Light Detection & Comparison System • Powered by YOLO, OpenCV & FastAPI
+    </footer>
+
+    <!-- Hidden canvas for video frame capture -->
+    <canvas id="capture-canvas" class="hidden"></canvas>
+
+    <script>
+        let pairsData = {};
+        let currentPairId = null;
+
+        async function loadPairs() {
+            try {
+                const res = await fetch('/api/pairs');
+                const pairs = await res.json();
+                const select = document.getElementById('pair-select');
+                select.innerHTML = '';
+                
+                pairs.forEach((p, idx) => {
+                    pairsData[p.id] = p;
+                    const opt = document.createElement('option');
+                    opt.value = p.id;
+                    opt.textContent = p.title;
+                    select.appendChild(opt);
+                });
+
+                if (pairs.length > 0) {
+                    select.value = pairs[0].id;
+                    onPairSelected(pairs[0].id);
+                }
+
+                select.addEventListener('change', (e) => {
+                    onPairSelected(e.target.value);
+                });
+            } catch (err) {
+                console.error('Error loading pairs:', err);
+            }
+        }
+
+        function onPairSelected(pairId) {
+            currentPairId = pairId;
+            const pair = pairsData[pairId];
+            const videoPlayer = document.getElementById('video-player');
+            videoPlayer.src = pair.video;
+            document.getElementById('video-filename').textContent = pair.title;
+            videoPlayer.load();
+        }
+
+        document.getElementById('analyze-btn').addEventListener('click', async () => {
+            if (!currentPairId) return;
+
+            const video = document.getElementById('video-player');
+            const canvas = document.getElementById('capture-canvas');
+            
+            if (video.videoWidth === 0 || video.videoHeight === 0) {
+                alert('Пожалуйста, запустите видео или дождитесь его загрузки.');
+                return;
+            }
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const frameDataURL = canvas.toDataURL('image/jpeg', 0.9);
+
+            const loading = document.getElementById('loading-indicator');
+            const btn = document.getElementById('analyze-btn');
+            loading.classList.remove('hidden');
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        pair_id: currentPairId,
+                        frame_image: frameDataURL
+                    })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || 'Analysis failed');
+                }
+
+                const data = await res.json();
+                
+                // Update metrics
+                document.getElementById('orig-count').textContent = data.orig_count;
+                document.getElementById('video-count').textContent = data.video_count;
+                document.getElementById('status-summary').textContent = 'Анализ завершен';
+
+                // Update images
+                document.getElementById('orig-img').src = data.orig_image_url;
+                document.getElementById('video-img').src = data.video_image_url;
+                document.getElementById('orig-label').textContent = `${data.orig_count} объектов`;
+                document.getElementById('video-label').textContent = `${data.video_count} объектов`;
+
+                // Update table
+                const tbody = document.getElementById('comparison-tbody');
+                tbody.innerHTML = '';
+
+                if (data.comparison.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Светофоры не обнаружены ни на оригинале, ни в кадре.</td></tr>`;
+                } else {
+                    data.comparison.forEach((item, index) => {
+                        const origHtml = item.original 
+                            ? `<div class="font-medium text-indigo-300">${item.original.class_name}</div><div class="text-xs text-amber-400">Состояние: ${item.original.state}</div><div class="text-xs text-slate-500">Уверенность: ${(item.original.conf*100).toFixed(0)}%</div>`
+                            : `<span class="text-slate-500">Отсутствует</span>`;
+
+                        const videoHtml = item.matched 
+                            ? `<div class="font-medium text-emerald-300">${item.matched.class_name}</div><div class="text-xs text-amber-400">Состояние: ${item.matched.state}</div><div class="text-xs text-slate-500">Уверенность: ${(item.matched.conf*100).toFixed(0)}%</div>`
+                            : `<span class="text-slate-500">Отсутствует в кадре</span>`;
+
+                        let badgeClass = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+                        if (item.status.includes('Изменен') || item.status.includes('Смещено')) {
+                            badgeClass = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+                        } else if (item.status.includes('Не найден') || item.status.includes('Новый')) {
+                            badgeClass = 'bg-red-500/10 text-red-400 border-red-500/20';
+                        }
+
+                        const notesHtml = item.notes.map(n => `<div>• ${n}</div>`).join('');
+
+                        const tr = document.createElement('tr');
+                        tr.className = 'hover:bg-slate-800/40 transition';
+                        tr.innerHTML = `
+                            <td class="px-4 py-4 font-semibold">${index + 1}</td>
+                            <td class="px-4 py-4">${origHtml}</td>
+                            <td class="px-4 py-4">${videoHtml}</td>
+                            <td class="px-4 py-4"><span class="px-2.5 py-1 rounded-full text-xs font-medium border ${badgeClass}">${item.status}</span></td>
+                            <td class="px-4 py-4 text-xs text-slate-400">${notesHtml}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+
+            } catch (err) {
+                alert('Ошибка анализа: ' + err.message);
+            } finally {
+                loading.classList.add('hidden');
+                btn.disabled = false;
+            }
+        });
+
+        function openModal(src) {
+            document.getElementById('modalImg').src = src;
+            document.getElementById('imageModal').classList.remove('hidden');
+        }
+        function closeModal() {
+            document.getElementById('imageModal').classList.add('hidden');
+        }
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        loadPairs();
+    </script>
+</body>
+</html>

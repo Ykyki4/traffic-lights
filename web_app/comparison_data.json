@@ -1,0 +1,204 @@
+{
+    "original": [
+        {
+            "id": 1,
+            "class_name": "traffic_light_car",
+            "state": "CONFLICT",
+            "conf": 0.8725335001945496,
+            "bbox": [
+                1711,
+                1090,
+                1757,
+                1221
+            ],
+            "width": 46,
+            "height": 131,
+            "norm_center": [
+                0.6396163777203984,
+                0.7682845744680851
+            ]
+        },
+        {
+            "id": 2,
+            "class_name": "traffic_light_car",
+            "state": "CONFLICT",
+            "conf": 0.8500069379806519,
+            "bbox": [
+                2287,
+                722,
+                2366,
+                860
+            ],
+            "width": 79,
+            "height": 138,
+            "norm_center": [
+                0.8581704168203614,
+                0.5259308510638298
+            ]
+        },
+        {
+            "id": 3,
+            "class_name": "traffic_light_pedestrian",
+            "state": "CONFLICT",
+            "conf": 0.7174946665763855,
+            "bbox": [
+                592,
+                1091,
+                644,
+                1201
+            ],
+            "width": 52,
+            "height": 110,
+            "norm_center": [
+                0.2279601623017337,
+                0.761968085106383
+            ]
+        }
+    ],
+    "video": [
+        {
+            "id": 1,
+            "class_name": "traffic_light_car",
+            "state": "CONFLICT",
+            "conf": 0.8894855380058289,
+            "bbox": [
+                1085,
+                341,
+                1123,
+                408
+            ],
+            "width": 38,
+            "height": 67,
+            "norm_center": [
+                0.8625,
+                0.5201388888888889
+            ]
+        },
+        {
+            "id": 2,
+            "class_name": "traffic_light_pedestrian",
+            "state": "RED",
+            "conf": 0.8530957102775574,
+            "bbox": [
+                808,
+                520,
+                836,
+                575
+            ],
+            "width": 28,
+            "height": 55,
+            "norm_center": [
+                0.6421875,
+                0.7604166666666666
+            ]
+        },
+        {
+            "id": 3,
+            "class_name": "traffic_light_pedestrian",
+            "state": "CONFLICT",
+            "conf": 0.7981836795806885,
+            "bbox": [
+                275,
+                516,
+                299,
+                571
+            ],
+            "width": 24,
+            "height": 55,
+            "norm_center": [
+                0.22421875,
+                0.7548611111111111
+            ]
+        },
+        {
+            "id": 4,
+            "class_name": "traffic_light_car",
+            "state": "RED",
+            "conf": 0.6029027700424194,
+            "bbox": [
+                1270,
+                273,
+                1279,
+                305
+            ],
+            "width": 9,
+            "height": 32,
+            "norm_center": [
+                0.995703125,
+                0.4013888888888889
+            ]
+        },
+        {
+            "id": 5,
+            "class_name": "traffic_light_pedestrian",
+            "state": "GREEN",
+            "conf": 0.42440056800842285,
+            "bbox": [
+                1115,
+                358,
+                1129,
+                394
+            ],
+            "width": 14,
+            "height": 36,
+            "norm_center": [
+                0.8765625,
+                0.5222222222222223
+            ]
+        },
+        {
+            "id": 6,
+            "class_name": "traffic_light_car",
+            "state": "GREEN",
+            "conf": 0.41739529371261597,
+            "bbox": [
+                1114,
+                357,
+                1128,
+                395
+            ],
+            "width": 14,
+            "height": 38,
+            "norm_center": [
+                0.87578125,
+                0.5222222222222223
+            ]
+        },
+        {
+            "id": 7,
+            "class_name": "traffic_light_car",
+            "state": "OFF",
+            "conf": 0.3821659982204437,
+            "bbox": [
+                318,
+                326,
+                332,
+                365
+            ],
+            "width": 14,
+            "height": 39,
+            "norm_center": [
+                0.25390625,
+                0.4798611111111111
+            ]
+        },
+        {
+            "id": 8,
+            "class_name": "traffic_light_car",
+            "state": "OFF",
+            "conf": 0.3189624845981598,
+            "bbox": [
+                1080,
+                340,
+                1097,
+                381
+            ],
+            "width": 17,
+            "height": 41,
+            "norm_center": [
+                0.850390625,
+                0.5006944444444444
+            ]
+        }
+    ]
+}
