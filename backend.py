@@ -53,7 +53,7 @@ def check_camera_shift_and_align(ref_img: np.ndarray, curr_img: np.ndarray, max_
     else:
         gray_curr = curr_img
 
-    orb = cv2.ORB_create(nfeatures=2000)
+    orb = cv2.ORB_create(nfeatures=3000, scaleFactor=1.2, nlevels=8)
     kp_ref, des_ref = orb.detectAndCompute(gray_ref, None)
     kp_curr, des_curr = orb.detectAndCompute(gray_curr, None)
     
@@ -104,9 +104,13 @@ class AnalyzeRequest(BaseModel):
     frame_image: str  # base64 encoded data url
 
 def analyze_image_frame(img: np.ndarray):
-    results = model(img, verbose=False)[0]
+    # Уменьшаем порог уверенности (conf) до 0.15 и порог IoU (iou) до 0.45,
+    # чтобы модель увереннее находила мелкие, частично скрытые или удаленные светофоры
+    results = model(img, conf=0.15, iou=0.45, verbose=False)[0]
     lights = []
     annotated = img.copy()
+
+    masks = results.masks.xy if (results.masks is not None and hasattr(results.masks, "xy")) else None
 
     if results.boxes is not None and len(results.boxes) > 0:
         boxes = results.boxes.xyxy.cpu().numpy()
@@ -129,23 +133,58 @@ def analyze_image_frame(img: np.ndarray):
             height = y2 - y1
             center = ((x1 + x2) / 2, (y1 + y2) / 2)
 
+            # Extract segmentation mask features if available
+            polygon = []
+            mask_area = 0.0
+            aspect_ratio = float(width) / max(1.0, float(height))
+            orientation_angle = 0.0
+
+            if masks is not None and i < len(masks):
+                poly = masks[i]
+                if len(poly) > 0:
+                    polygon = poly.tolist()
+                    # Calculate exact contour area and properties using OpenCV
+                    pts = np.array(poly, dtype=np.int32)
+                    mask_area = float(cv2.contourArea(pts))
+                    
+                    if len(pts) >= 5:
+                        ellipse = cv2.fitEllipse(pts)
+                        orientation_angle = float(ellipse[2]) # angle of rotation
+            
+            if mask_area <= 0:
+                mask_area = float(width * height) # fallback to bbox area
+
             lights.append({
                 "id": i + 1,
                 "class_name": class_name,
                 "state": state,
                 "conf": conf,
                 "bbox": [x1, y1, x2, y2],
+                "polygon": polygon,
                 "width": width,
                 "height": height,
+                "aspect_ratio": aspect_ratio,
+                "mask_area": mask_area,
+                "orientation_angle": orientation_angle,
                 "norm_center": (center[0] / fw, center[1] / fh),
-                "norm_area": (width * fw) / (fw * fh) # relative area
+                "norm_area": mask_area / float(fw * fh)
             })
 
             color = (0, 255, 0) if state in ("RED", "YELLOW", "GREEN") else (0, 0, 255)
             if state == "CONFLICT":
                 color = (0, 165, 255)
 
-            cv2.rectangle(annotated, (cx1, cy1), (cx2, cy2), color, 2)
+            # Draw segmentation polygon mask if available, otherwise fallback to bounding box
+            if polygon and len(polygon) > 0:
+                pts = np.array(polygon, dtype=np.int32)
+                cv2.polylines(annotated, [pts], isClosed=True, color=color, thickness=2)
+                # Semi-transparent fill for mask
+                overlay = annotated.copy()
+                cv2.fillPoly(overlay, [pts], color)
+                cv2.addWeighted(overlay, 0.25, annotated, 0.75, 0, annotated)
+            else:
+                cv2.rectangle(annotated, (cx1, cy1), (cx2, cy2), color, 2)
+
             cv2.putText(annotated, f"{class_name}: {state} ({conf:.2f})", (cx1, max(20, cy1 - 10)),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
 

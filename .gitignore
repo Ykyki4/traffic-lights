@@ -5,3 +5,10 @@ __pycache__/
 web_app/output/
 .DS_Store
 *.log
+output_detected.avi
+ground_truth.json
+synthetic_test.avi
+synthetic_test.mp4
+yolo11n.pt
+best_segment.pt
+images/
