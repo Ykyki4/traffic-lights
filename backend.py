@@ -103,6 +103,11 @@ class AnalyzeRequest(BaseModel):
     pair_id: str
     frame_image: str  # base64 encoded data url
 
+class UploadCompareRequest(BaseModel):
+    orig_image: str  # base64 encoded data url
+    curr_image: str  # base64 encoded data url
+
+
 def analyze_image_frame(img: np.ndarray):
     # Уменьшаем порог уверенности (conf) до 0.15 и порог IoU (iou) до 0.45,
     # чтобы модель увереннее находила мелкие, частично скрытые или удаленные светофоры
@@ -190,9 +195,125 @@ def analyze_image_frame(img: np.ndarray):
 
     return lights, annotated
 
-@app.get("/api/pairs")
+@app.post("/api/upload_compare")
+def upload_compare(req: UploadCompareRequest):
+    # Decode original image
+    try:
+        header, encoded = req.orig_image.split(",", 1)
+        data = base64.b64decode(encoded)
+        np_arr = np.frombuffer(data, np.uint8)
+        orig_img = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Invalid original image data: {str(e)}")
+
+    if orig_img is None:
+        raise HTTPException(status_code=400, detail="Could not decode original image")
+
+    # Decode current image
+    try:
+        header, encoded = req.curr_image.split(",", 1)
+        data = base64.b64decode(encoded)
+        np_arr = np.frombuffer(data, np.uint8)
+        curr_frame = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Invalid current image data: {str(e)}")
+
+    if curr_frame is None:
+        raise HTTPException(status_code=400, detail="Could not decode current image")
+
+    # Check camera shift and align current frame if needed
+    camera_shifted, shift_mag, aligned_curr_frame = check_camera_shift_and_align(orig_img, curr_frame, max_allowed_shift_pixels=15.0)
+
+    # Analyze both
+    orig_lights, orig_annotated = analyze_image_frame(orig_img)
+    curr_lights, curr_annotated = analyze_image_frame(aligned_curr_frame)
+
+    # Save annotated images temporarily for serving
+    os.makedirs("web_app/output", exist_ok=True)
+    cv2.imwrite("web_app/output/orig_annotated.jpg", orig_annotated)
+    cv2.imwrite("web_app/output/video_annotated.jpg", curr_annotated)
+
+    comparison_results = []
+    if camera_shifted:
+        for v_l in curr_lights:
+            comparison_results.append({
+                "original": None,
+                "matched": v_l,
+                "status": "Смещение камеры",
+                "notes": [f"Обнаружено смещение камеры (смещение фона: {shift_mag:.1f} пикс.). Ошибки светофоров проигнорированы."]
+            })
+    else:
+        for o_l in orig_lights:
+            best_match = None
+            min_dist = float('inf')
+            for v_l in curr_lights:
+                dist = np.hypot(o_l['norm_center'][0] - v_l['norm_center'][0],
+                                o_l['norm_center'][1] - v_l['norm_center'][1])
+                if dist < min_dist:
+                    min_dist = dist
+                    best_match = v_l
+
+            status = "Без изменений"
+            notes = []
+            if best_match and min_dist < 0.15:
+                type_changed = (o_l['class_name'] != best_match['class_name'])
+                pos_changed = min_dist > 0.008
+                
+                if type_changed:
+                    notes.append(f"Тип изменен с {o_l['class_name']} на {best_match['class_name']}")
+                    status = "Изменен тип"
+                if pos_changed:
+                    notes.append(f"Положение сместилось (дрейф {min_dist:.3f})")
+                    if status == "Без изменений":
+                        status = "Смещено положение"
+
+                comparison_results.append({
+                    "original": o_l,
+                    "matched": best_match,
+                    "status": status,
+                    "notes": notes if notes else ["Положение, тип и состояние соответствуют"]
+                })
+            else:
+                comparison_results.append({
+                    "original": o_l,
+                    "matched": None,
+                    "status": "Не найден в кадре",
+                    "notes": ["Светофор отсутствует в текущем кадре"]
+                })
+
+        for v_l in curr_lights:
+            matched = False
+            for o_l in orig_lights:
+                dist = np.hypot(o_l['norm_center'][0] - v_l['norm_center'][0],
+                                o_l['norm_center'][1] - v_l['norm_center'][1])
+                if dist < 0.15:
+                    matched = True
+                    break
+            if not matched:
+                comparison_results.append({
+                    "original": None,
+                    "matched": v_l,
+                    "status": "Новый объект",
+                    "notes": ["Обнаружен новый светофор на кадре"]
+                })
+
+    return {
+        "orig_count": len(orig_lights),
+        "video_count": len(curr_lights),
+        "orig_image_url": f"/static/output/orig_annotated.jpg?t={cv2.getTickCount()}",
+        "video_image_url": f"/static/output/video_annotated.jpg?t={cv2.getTickCount()}",
+        "comparison": comparison_results
+    }
+
 def get_pairs():
     return [{"id": k, "title": v["title"], "video": f"/{v['video']}"} for k, v in PAIRS_CONFIG.items()]
+
+@app.get("/api/pairs")
+def api_get_pairs():
+    return get_pairs()
+
+
+
 
 @app.post("/api/analyze")
 def analyze_frame(req: AnalyzeRequest):
