@@ -234,12 +234,13 @@
                 tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Светофоры не обнаружены ни на одном из изображений.</td></tr>`;
             } else {
                 data.comparison.forEach((item, index) => {
+                    const origIdStr = item.original ? `Светофор №${item.original.id}` : (item.matched ? `Светофор №${item.matched.id}` : '');
                     const origHtml = item.original 
-                        ? `<div class="font-medium text-indigo-300">${item.original.class_name}</div><div class="text-xs text-amber-400">Состояние: ${item.original.state}</div><div class="text-xs text-slate-500">Уверенность: ${(item.original.conf*100).toFixed(0)}%</div>`
+                        ? `<div class="font-medium text-indigo-300">Светофор №${item.original.id} (${item.original.class_name})</div><div class="text-xs text-slate-500">Уверенность: ${(item.original.conf*100).toFixed(0)}%</div>`
                         : `<span class="text-slate-500">Отсутствует</span>`;
 
                     const videoHtml = item.matched 
-                        ? `<div class="font-medium text-emerald-300">${item.matched.class_name}</div><div class="text-xs text-amber-400">Состояние: ${item.matched.state}</div><div class="text-xs text-slate-500">Уверенность: ${(item.matched.conf*100).toFixed(0)}%</div>`
+                        ? `<div class="font-medium text-emerald-300">Светофор №${item.matched.id} (${item.matched.class_name})</div><div class="text-xs text-slate-500">Уверенность: ${(item.matched.conf*100).toFixed(0)}%</div>`
                         : `<span class="text-slate-500">Отсутствует в кадре</span>`;
 
                     let badgeClass = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
@@ -254,7 +255,7 @@
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-800/40 transition';
                     tr.innerHTML = `
-                        <td class="px-4 py-4 font-semibold">${index + 1}</td>
+                        <td class="px-4 py-4 font-semibold">${origIdStr ? origIdStr : (index + 1)}</td>
                         <td class="px-4 py-4">${origHtml}</td>
                         <td class="px-4 py-4">${videoHtml}</td>
                         <td class="px-4 py-4"><span class="px-2.5 py-1 rounded-full text-xs font-medium border ${badgeClass}">${item.status}</span></td>

@@ -159,8 +159,12 @@ def analyze_image_frame(img: np.ndarray):
             if mask_area <= 0:
                 mask_area = float(width * height) # fallback to bbox area
 
+            # Assign a stable identifier based on approximate spatial location or index
+            # E.g. "Светофор №1", "Светофор №2" etc.
+            light_id = i + 1
+
             lights.append({
-                "id": i + 1,
+                "id": light_id,
                 "class_name": class_name,
                 "state": state,
                 "conf": conf,
@@ -190,7 +194,7 @@ def analyze_image_frame(img: np.ndarray):
             else:
                 cv2.rectangle(annotated, (cx1, cy1), (cx2, cy2), color, 2)
 
-            cv2.putText(annotated, f"{class_name}: {state} ({conf:.2f})", (cx1, max(20, cy1 - 10)),
+            cv2.putText(annotated, f"#{light_id} {class_name}", (cx1, max(20, cy1 - 10)),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
 
     return lights, annotated
